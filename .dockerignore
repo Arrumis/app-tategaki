@@ -2,6 +2,9 @@ node_modules
 .git
 .gitignore
 .env
+.env.*
+compose.override.yaml
+compose.override.yml
 .DS_Store
 README.md
 docs
