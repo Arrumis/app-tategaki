@@ -1,14 +1,14 @@
 # app-tategaki
 
+ウェブ小説を縦書きで読むための自宅運用型リーダーです。
+小説データ、しおり、履歴、ログを指定した保存先へ置けます。
+
 ## Node.jsのセキュリティ更新
 
 2026年10月21日の脆弱性修正に対応し、Docker内のNode.jsを24.22.1に固定しています。
 Playwrightのブラウザ環境を維持し、同梱されている旧Node.jsは使用しません。
 既存環境への反映は `docker compose --env-file .env.local up -d --build app` で行います。
 起動後は `docker compose --env-file .env.local exec app node --version` と `/health` を確認してください。
-
-ウェブ小説を縦書きで読むための自宅運用型リーダーです。
-小説データ、しおり、履歴、ログを指定した保存先へ置けます。
 
 ## 使い方
 
@@ -21,6 +21,23 @@ docker compose --env-file .env.local up -d --build
 ブラウザで開く画面:
 
 - `http://localhost:3000`
+
+### LAN 内の予備アドレスを用意する
+
+通常は Traefik がホスト内の `127.0.0.1:3000` に転送します。
+LAN から直接開く予備経路が必要な場合は、サービス配下の
+`compose.override.yaml` でホストのLANアドレスにもポートを追加します。
+例のアドレスを実際の LAN アドレスに置き換えてください。
+
+```yaml
+services:
+  app:
+    ports:
+      - "192.0.2.10:3000:3000"
+```
+
+この追加設定は `.git/info/exclude` に登録し、ホスト側で管理します。
+起動前に `docker compose --env-file .env.local config --quiet` で確認できます。
 
 ## 変更する値
 
@@ -41,7 +58,8 @@ docker compose --env-file .env.local up -d --build
 - ノクターンの更新確認には[なろうR18小説API](https://dev.syosetu.com/xman/api/)を使用し、目次・本文は作品ページから取得する。APIが利用できない場合はページ取得に切り替える。
 - ブラウザで縦書き読書
 - お気に入りリスト
-- しおりと閲覧履歴
+- しおりと読書位置の同期。別端末から栞または履歴を選んで再開
+- 読書画面の文字サイズと行間をそれぞれ4段階で変更
 - 定期巡回
 
 ## データ
@@ -57,7 +75,7 @@ docker compose --env-file .env.local up -d --build
 
 公開リポジトリに上げないもの:
 
-- `.env.local`
+- `.env.local`、ホスト固有の `compose.override.yaml`
 - `data/favs/`
 - `data/novels/`
 - `data/logs/`
@@ -66,9 +84,10 @@ docker compose --env-file .env.local up -d --build
 ## ローカル開発
 
 ```bash
-npm install
+npm ci
 npx playwright install chromium
-node src/app.js
+npm run dev
+npm test
 ```
 
 ## 補助スクリプト
